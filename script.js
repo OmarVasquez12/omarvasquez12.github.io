@@ -1836,9 +1836,6 @@ const updateLog = (msg, isError = false) => {
     log.style.color = isError ? "var(--danger)" : "var(--success)";
 };
 
-// ============================================================
-// ⚠️ FUNCIÓN MODIFICADA: VALIDACIÓN LIBRE DE NOMBRE DE RECURSO
-// ============================================================
 window.showServerLua = () => {
     const code = `local function clean(s)
     if not s then return "" end
@@ -1917,8 +1914,8 @@ function validarConFirebase(ipPortCompleto, userLocal, keyLocal)
                     local fireIpPort = fireIp .. ":" .. firePort
                     local fireStatus = f.active.booleanValue
 
-                    -- SOLO SE VALIDA: KEY + USER + IP:PUERTO + ACTIVA
-                    -- El nombre de la carpeta/recurso es LIBRE (puede renombrarse en WinSCP)
+                    -- VALIDACIÓN: KEY + USER + IP:PUERTO + ACTIVA
+                    -- El nombre del recurso/carpeta NO se valida (puede renombrarse libremente)
                     if fireKey == keyLocal then
                         if fireUser == userLocal and fireIpPort == ipPortCompleto and fireStatus == true then
                             autorizado = true
@@ -1931,7 +1928,7 @@ function validarConFirebase(ipPortCompleto, userLocal, keyLocal)
 
         if autorizado then
             if not _G["ScriptYaCargado"] then
-                outputDebugString("[Papeleta Progamador] LICENCIA VERIFICADA EXITOSAMENTE (Nombre de recurso libre)", 3)
+                outputDebugString("[Papeleta Progamador] LICENCIA VERIFICADA EXITOSAMENTE", 3)
                 cargarScriptPrincipal()
             end
         else
@@ -1955,7 +1952,6 @@ end, true, "high")`;
     document.getElementById("scrollArea").scrollTop = 0;
     updateLog("Server.lua generado (Validación: IP + USER + KEY | Nombre de recurso libre)");
 };
-
 // ============================================================
 // CREACIÓN DE LICENCIA
 // ============================================================
