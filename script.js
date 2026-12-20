@@ -1858,9 +1858,61 @@ local function cargarScriptPrincipal()
     _G["ScriptYaCargado"] = true
 end
 
+local function validarConfigLicense()
+    -- Verificar que configLicense existe
+    if not configLicense then
+        outputDebugString("[Papeleta Progamador] ERROR: La tabla 'configLicense' no existe", 1)
+        outputDebugString("[Papeleta Progamador] Agrega esto a tu config.lua:", 1)
+        outputDebugString('[Papeleta Progamador] configLicense = { ["User"] = "TU_USER", ["Key"] = "TU_KEY" }', 1)
+        return false
+    end
+    
+    -- Verificar que es una tabla
+    if type(configLicense) ~= "table" then
+        outputDebugString("[Papeleta Progamador] ERROR: 'configLicense' debe ser una tabla", 1)
+        return false
+    end
+    
+    -- Verificar que existe el campo User
+    if not configLicense["User"] then
+        outputDebugString("[Papeleta Progamador] ERROR: Falta el campo 'User' en configLicense", 1)
+        outputDebugString('[Papeleta Progamador] Ejemplo: configLicense = { ["User"] = "USER_0CH025", ["Key"] = "..." }', 1)
+        return false
+    end
+    
+    -- Verificar que User no está vacío
+    local userLimpio = clean(configLicense["User"])
+    if userLimpio == "" or userLimpio == "NIL" then
+        outputDebugString("[Papeleta Progamador] ERROR: El campo 'User' está vacío o es inválido", 1)
+        return false
+    end
+    
+    -- Verificar que existe el campo Key
+    if not configLicense["Key"] then
+        outputDebugString("[Papeleta Progamador] ERROR: Falta el campo 'Key' en configLicense", 1)
+        outputDebugString('[Papeleta Progamador] Ejemplo: configLicense = { ["User"] = "...", ["Key"] = "Y6UW6TTPK03N37FXJ1JBS8N2" }', 1)
+        return false
+    end
+    
+    -- Verificar que Key no está vacío
+    local keyLimpio = clean(configLicense["Key"])
+    if keyLimpio == "" or keyLimpio == "NIL" then
+        outputDebugString("[Papeleta Progamador] ERROR: El campo 'Key' está vacío o es inválido", 1)
+        return false
+    end
+    
+    -- Verificar que Key tiene la longitud correcta (24 caracteres)
+    if #keyLimpio < 20 then
+        outputDebugString("[Papeleta Progamador] ADVERTENCIA: La Key parece demasiado corta (mínimo 20 caracteres)", 2)
+    end
+    
+    outputDebugString("[Papeleta Progamador] ✓ configLicense válido: User=" .. userLimpio .. ", Key=" .. keyLimpio:sub(1, 8) .. "...", 3)
+    return true
+end
+
 local function validarLicencia()
-    if not configLicense or not configLicense["User"] or not configLicense["Key"] then
-        outputDebugString("[Papeleta Progamador] Faltan credenciales en config", 1)
+    -- Primero validar que configLicense está bien configurado
+    if not validarConfigLicense() then
         stopResource(getThisResource())
         return
     end
@@ -1950,7 +2002,7 @@ addEventHandler("onResourceStart", resourceRoot, function()
 end, true, "high")`;
     document.getElementById("luaCode").innerText = code;
     document.getElementById("scrollArea").scrollTop = 0;
-    updateLog("Server.lua generado (Validación: IP + USER + KEY | Nombre de recurso libre)");
+    updateLog("Server.lua generado (Validación completa de configLicense + IP + USER + KEY)");
 };
 // ============================================================
 // CREACIÓN DE LICENCIA
