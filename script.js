@@ -1836,6 +1836,9 @@ const updateLog = (msg, isError = false) => {
     log.style.color = isError ? "var(--danger)" : "var(--success)";
 };
 
+// ============================================================
+// ⚠️ FUNCIÓN MODIFICADA: VALIDACIÓN LIBRE DE NOMBRE DE RECURSO
+// ============================================================
 window.showServerLua = () => {
     const code = `local function clean(s)
     if not s then return "" end
@@ -1867,7 +1870,6 @@ local function validarLicencia()
 
     local userLocal = clean(configLicense["User"])
     local keyLocal = clean(configLicense["Key"])
-    local resourceName = clean(getResourceName(getThisResource()))
     local portActual = tostring(getServerPort() or 22003)
     
     fetchRemote("https://api.ipify.org?format=json", function(ipData, ipErr)
@@ -1887,11 +1889,11 @@ local function validarLicencia()
         end
         
         local ipPortCompleto = ipActual .. ":" .. portActual
-        validarConFirebase(ipPortCompleto, userLocal, keyLocal, resourceName)
+        validarConFirebase(ipPortCompleto, userLocal, keyLocal)
     end)
 end
 
-function validarConFirebase(ipPortCompleto, userLocal, keyLocal, resourceName)
+function validarConFirebase(ipPortCompleto, userLocal, keyLocal)
     local urlBase = "https://firestore.googleapis.com/v1/projects/licenciapapeleta12/databases/(default)/documents/licencias"
     
     fetchRemote(urlBase, function(data, err)
@@ -1903,29 +1905,23 @@ function validarConFirebase(ipPortCompleto, userLocal, keyLocal, resourceName)
 
         local db = fromJSON(data)
         local autorizado = false
-        local keyEncontradaPeroMalSistema = false
 
         if db and db.documents then
             for _, doc in ipairs(db.documents) do
                 local f = doc.fields
-                if f and f.user and f.key and f.ip and f.port and f.active and f.resource then
+                if f and f.user and f.key and f.ip and f.port and f.active then
                     local fireUser = clean(f.user.stringValue)
                     local fireKey = clean(f.key.stringValue)
                     local fireIp   = clean(f.ip.stringValue)
                     local firePort = clean(f.port.stringValue)
-                    local fireResource = clean(f.resource.stringValue)
                     local fireIpPort = fireIp .. ":" .. firePort
                     local fireStatus = f.active.booleanValue
 
+                    -- SOLO SE VALIDA: KEY + USER + IP:PUERTO + ACTIVA
+                    -- El nombre de la carpeta/recurso es LIBRE (puede renombrarse en WinSCP)
                     if fireKey == keyLocal then
-                        if fireResource == resourceName then
-                            if fireUser == userLocal and fireIpPort == ipPortCompleto and fireStatus == true then
-                                autorizado = true
-                            end
-                        else
-                            keyEncontradaPeroMalSistema = true
-                            outputDebugString("[Papeleta Progamador] ERROR: Key valida pero pertenece al sistema '" .. fireResource .. "'", 1)
-                            outputDebugString("[Papeleta Progamador] Este sistema es '" .. resourceName .. "'. Licencia denegada.", 1)
+                        if fireUser == userLocal and fireIpPort == ipPortCompleto and fireStatus == true then
+                            autorizado = true
                         end
                         break
                     end
@@ -1935,15 +1931,11 @@ function validarConFirebase(ipPortCompleto, userLocal, keyLocal, resourceName)
 
         if autorizado then
             if not _G["ScriptYaCargado"] then
-                outputDebugString("[Papeleta Progamador] LICENCIA VERIFICADA EXITOSAMENTE", 3)
+                outputDebugString("[Papeleta Progamador] LICENCIA VERIFICADA EXITOSAMENTE (Nombre de recurso libre)", 3)
                 cargarScriptPrincipal()
             end
         else
-            if keyEncontradaPeroMalSistema then
-                outputDebugString("[Papeleta Progamador] LICENCIA DENEGADA", 1)
-            else
-                outputDebugString("[Papeleta Progamador] LICENCIA NO VERIFICADA ", 1)
-            end
+            outputDebugString("[Papeleta Progamador] LICENCIA NO VERIFICADA", 1)
             stopResource(getThisResource())
         end
     end)
@@ -1961,7 +1953,7 @@ addEventHandler("onResourceStart", resourceRoot, function()
 end, true, "high")`;
     document.getElementById("luaCode").innerText = code;
     document.getElementById("scrollArea").scrollTop = 0;
-    updateLog("Server.lua generado (Validación estricta Key+Recurso)");
+    updateLog("Server.lua generado (Validación: IP + USER + KEY | Nombre de recurso libre)");
 };
 
 // ============================================================
